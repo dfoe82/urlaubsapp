@@ -83,6 +83,7 @@ main{padding:22px 0 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
 .row{display:grid;grid-template-columns:44px minmax(0,1fr) 120px 180px 44px 44px;gap:8px;align-items:center;padding:8px 8px 8px 10px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;margin-bottom:8px}
+textarea.t{display:block;width:100%;min-height:44px;resize:none;overflow:hidden;font:16px/1.35 Nunito,system-ui,sans-serif;padding:10px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
 .row.done .t{text-decoration:line-through;color:var(--mute)}
 .chk{width:26px;height:26px;min-height:0;accent-color:var(--sea);justify-self:center;cursor:pointer}
 .x{min-height:44px;width:44px;border:1.5px solid var(--line);background:transparent;color:var(--coral);border-radius:10px;cursor:pointer;display:grid;place-items:center}
@@ -121,9 +122,9 @@ textarea{width:100%;min-height:260px;font:14px/1.5 ui-monospace,Menlo,monospace;
 .file{position:relative;overflow:hidden;display:inline-grid;place-items:center}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
 .day small{display:block;font-weight:600;color:var(--mute)}
 @media(max-width:700px){
-  .row{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px 44px}
-  /*m*/.row .chk{grid-area:1/1}.row .t{grid-area:1/2/2/4}.row .x{grid-area:1/5}.row .cs,.row .x.cs{grid-area:1/4}
-  .row .q{grid-area:2/1/3/3}.row .f{grid-area:2/3/3/6}
+  .row{grid-template-columns:44px minmax(0,1fr) 84px 44px 44px}
+  /*m*/.row .chk{grid-area:1/1}.row .t{grid-area:1/2/2/6}.row .x{grid-area:2/5}.row .cs,.row .x.cs{grid-area:2/4}
+  .row .f{grid-area:2/1/3/3}.row .q{grid-area:2/3/3/4}
   .dinner{grid-template-columns:minmax(0,1fr)}
   .row.eve{grid-template-columns:minmax(0,1fr) 44px}.row.eve .day{grid-column:1/3}.row.eve .t{grid-area:auto/1/auto/3}.row.eve .t:empty{display:none}
   .add{grid-template-columns:minmax(0,1fr) 90px}.add .btn{grid-column:1/3}
@@ -185,7 +186,7 @@ function seedDefaults(only){
 
 function schedule(){
   const a=document.activeElement;
-  if(a&&a.matches&&a.matches('input[type=text],input:not([type]),input[type=date]')&&a.closest('#view')){pending=true;return}
+  if(a&&a.matches&&a.matches('input[type=text],input:not([type]),input[type=date],textarea.t')&&a.closest('#view')){pending=true;return}
   render();
 }
 document.addEventListener('focusout',()=>{if(pending){pending=false;setTimeout(schedule,250)}});
@@ -286,7 +287,7 @@ function vCat(cid){
   if(!its.length)h+=`<div class="empty">${all?'Nichts für diesen Filter.':'Diese Liste ist noch leer.'}</div>`;
   h+=its.map(([id,i])=>`<div class="row${i.done?' done':''}" style="border-left-color:${esc(famColor(i.fam))}">
     <input type="checkbox" class="chk" data-done="${esc(id)}"${i.done?' checked':''} aria-label="eingepackt">
-    <input type="text" class="t" data-item="${esc(id)}" data-k="title" value="${esc(i.title)}" aria-label="Sache">
+    <textarea class="t" rows="1" data-item="${esc(id)}" data-k="title" aria-label="Sache">${esc(i.title)}</textarea>
     <input type="text" class="q" data-item="${esc(id)}" data-k="qty" value="${esc(i.qty)}" placeholder="Menge" aria-label="Menge">
     <span class="f">${famSelect(i.fam||'',`data-item="${esc(id)}" data-k="fam"`)}</span>
     ${cid==='einkauf'?'<span class="cs"></span>':`<button class="x cart cs${i.buy?' on':''}" data-buy="${esc(id)}" aria-pressed="${!!i.buy}" aria-label="Auf die Einkaufsliste" title="${i.buy?'Steht auf der Einkaufsliste':'Auf die Einkaufsliste setzen'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 8H6.3"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></button>`}
@@ -418,7 +419,7 @@ function render(){
   if(mode==='db'&&loaded.cats&&!Object.keys(S.cats).length&&tab!=='familien'&&tab!=='essen'&&tab!=='export'&&tab!=='abend'){
     lastView='';v.innerHTML=`<div class="empty"><p>Die Listen sind noch leer.</p><button class="btn" data-act="seed">Standardlisten anlegen</button></div>`;return}
   const html=tab==='uebersicht'?vOverview():tab==='familien'?vFamilies():tab==='essen'?vDinner():tab==='kauf'?vShop():tab==='abend'?vEvening():tab==='export'?vExport():tab==='neu'?vNew():vCat(tab);
-  if(html!==lastView){v.innerHTML=html;lastView=html}
+  if(html!==lastView){v.innerHTML=html;lastView=html;v.querySelectorAll('textarea.t').forEach(grow)}
 }
 
 const armed=new Set();
@@ -459,7 +460,10 @@ document.addEventListener('change',e=>{
   else if(d.act==='filter'){filter=el.value;render()}
   else if(el.id==='restoreFile'&&el.files[0])restore(el.files[0],el);
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#view input[type=text]')&&!e.target.form)e.target.blur()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#view input[type=text],#view textarea.t')&&!e.target.form){e.preventDefault();e.target.blur()}});
+const grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+2+'px'};
+document.addEventListener('input',e=>{if(e.target.matches('textarea.t')){e.target.value=e.target.value.replace(/\n/g,' ');grow(e.target)}});
+addEventListener('resize',()=>document.querySelectorAll('textarea.t').forEach(grow));
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.dataset.add){const t=f.t.value.trim();if(!t)return;const q=f.q.value.trim();f.reset();f.t.blur();put('items',uid(),{cat:f.dataset.add,title:t,qty:q,fam:'',done:false,t:Date.now()});setTimeout(()=>{const n=$('form[data-add] input[name=t]');n&&n.focus()},30)}
