@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Urlaub mit Freunden</title>
+<meta name="theme-color" content="#0a4f66">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: locker, freundlich, Ferienstimmung, aber aufgeräumt wie eine gute Packliste
+   IDEA: Gepäckanhänger und Strandtuch – jede Familie hat ihre Farbe wie ein Kofferband
+   PICTURE: Kopfband mit Meer, Sonne und Wellen, darin Reiseziel, Countdown und Gruppengröße
+   COLOUR and TYPE: Meerblau führt, Sand als Fläche, Koralle als Akzent; Baloo 2 + Nunito
+   LAYOUT: Kopfband, Reiter-Leiste, darunter je eine ruhige Liste; unter 600px alles einspaltig */
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ec,#0c2129);--card:light-dark(#fff,#123340);--ink:light-dark(#14303a,#e9f1f2);--mute:light-dark(#5d7179,#9db5bb);--line:light-dark(#e6dcc8,#25495a);--sea:light-dark(#0d6e8a,#4fb0c9);--deep:light-dark(#0a4f66,#0a2a36);--sand:light-dark(#f3e5c9,#1a3a47);--coral:#f0643c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:1px}
+.btn{min-height:44px;border:0;border-radius:12px;padding:9px 16px;background:var(--sea);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--sea);border:1.5px solid var(--line)}
+.btn.warn{background:var(--coral)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(180deg,var(--deep),var(--sea));color:#fff;position:relative;overflow:hidden}
+.hero .wrap{position:relative;z-index:1;padding-top:28px;padding-bottom:70px;display:grid;gap:14px}
+.hero h1{font-size:clamp(32px,6vw,50px);font-weight:800}
+.hero .sub{font-size:17px;opacity:.9}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{background:rgba(255,255,255,.14);border-radius:14px;padding:8px 14px;white-space:nowrap}
+.stat b{font-family:"Baloo 2";font-size:24px;margin-right:6px}
+.hero svg{position:absolute;inset:auto 0 -1px 0;width:100%;height:110px}
+.sun{position:absolute;right:max(5vw,16px);top:22px;width:clamp(70px,12vw,120px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 40%,#ffe08a,#f6b73c);box-shadow:0 0 60px #f6b73c88;animation:glow 6s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 90px #f6b73ccc}}
+.note{font-size:14px;opacity:.85}
+</style>
+<header class="hero">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 id="tripName">Urlaub mit Freunden</h1>
+    <div class="sub" id="tripSub">Wer bringt was mit?</div>
+    <div class="stats" id="stats"></div>
+    <div class="note" id="status">Lade gemeinsame Liste …</div>
+  </div>
+  <svg viewBox="0 0 1200 110" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 50 C150 20 300 80 450 50 S750 20 900 50 S1100 80 1200 45 V110 H0Z" fill="#ffffff" opacity=".18"/>
+    <path d="M0 70 C200 45 350 95 600 68 S1000 45 1200 72 V110 H0Z" fill="var(--sand)"/>
+    <path d="M0 92 C250 80 450 104 700 90 S1050 82 1200 94 V110 H0Z" fill="var(--bg)"/>
+  </svg>
+</header>
+
+<style>
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:thin}
+.tab{flex:none;min-height:44px;border:0;border-radius:999px;padding:8px 16px;background:var(--sand);color:var(--ink);font-weight:700;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--sea);color:#fff}
+.tab .n{font-weight:600;opacity:.7;margin-left:4px;font-size:14px}
+</style>
+<style>
+.warn{background:#fff3c4;color:#4a3a00;border-bottom:2px solid #e9a23b;padding:12px 0;font-weight:600}
+.warn a{color:#0a4f66;overflow-wrap:anywhere}
+</style>
+<div class="warn" id="warn" role="alert" hidden><div class="wrap" id="warnText"></div></div>
+<nav class="tabs"><div class="wrap" id="tabs" role="tablist"></div></nav>
+
+<style>
+main{padding:22px 0 60px}
+.sec-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px;margin-bottom:14px}
+.sec-h h2{font-size:32px}
+.meta{color:var(--mute);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 120px 180px 44px 44px;gap:8px;align-items:center;padding:8px 8px 8px 10px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;margin-bottom:8px}
+.row.done .t{text-decoration:line-through;color:var(--mute)}
+.chk{width:26px;height:26px;min-height:0;accent-color:var(--sea);justify-self:center;cursor:pointer}
+.x{min-height:44px;width:44px;border:1.5px solid var(--line);background:transparent;color:var(--coral);border-radius:10px;cursor:pointer;display:grid;place-items:center}
+.x:hover{background:var(--sand)}
+.x.sure{background:var(--coral);color:#fff;font-size:12px;font-weight:700;width:auto;padding:0 8px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:8px;margin:14px 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools select{width:auto}
+.empty{padding:26px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:6px}
+.fam-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.fam-h h3{font-size:22px}
+.mini{list-style:none;margin:0;padding:0;font-size:15px}
+.mini li{padding:5px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.mini li span:last-child{color:var(--mute);white-space:nowrap}
+.mini li.d span:first-child{text-decoration:line-through;color:var(--mute)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--sand);font-size:20px;font-weight:700;cursor:pointer}
+.step output{min-width:2ch;text-align:center;font-weight:800;font-size:20px}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:32px;height:32px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw[aria-pressed=true]{border-color:var(--ink)}
+.lbl{font-size:14px;color:var(--mute);font-weight:700;margin:10px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dinner{grid-template-columns:110px minmax(0,1fr) 180px minmax(0,1fr)}
+.day{font-weight:800;white-space:nowrap}
+.row.assign{grid-template-columns:minmax(0,1fr) minmax(0,170px)}.row.assign .t{grid-area:auto}
+.row.eve{grid-template-columns:110px minmax(0,1fr) minmax(0,210px) 44px}.row.eve .t{grid-area:auto;color:var(--mute);font-size:15px}.row.eve .x{grid-area:auto}
+.x.dice{color:var(--sea)}
+.row.shop{grid-template-columns:44px minmax(0,1fr) minmax(0,150px)}.row.shop .t{overflow-wrap:anywhere}.row.shop .chk,.row.shop .t,.row.shop .f{grid-area:auto}
+.row.shop .t small{display:block;color:var(--mute);font-size:13px}
+.x.cart{color:var(--mute)}.x.cart.on{background:var(--sea);border-color:var(--sea);color:#fff}
+.grp{margin:22px 0 8px;font-size:20px;display:flex;align-items:center;gap:8px}
+.exp{display:grid;gap:14px}.exp .tools{margin-top:10px}
+textarea{width:100%;min-height:260px;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.file{position:relative;overflow:hidden;display:inline-grid;place-items:center}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.day small{display:block;font-weight:600;color:var(--mute)}
+@media(max-width:700px){
+  .row{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px 44px}
+  /*m*/.row .chk{grid-area:1/1}.row .t{grid-area:1/2/2/4}.row .x{grid-area:1/5}.row .cs,.row .x.cs{grid-area:1/4}
+  .row .q{grid-area:2/1/3/3}.row .f{grid-area:2/3/3/6}
+  .dinner{grid-template-columns:minmax(0,1fr)}
+  .row.eve{grid-template-columns:minmax(0,1fr) 44px}.row.eve .day{grid-column:1/3}.row.eve .t{grid-area:auto/1/auto/3}.row.eve .t:empty{display:none}
+  .add{grid-template-columns:minmax(0,1fr) 90px}.add .btn{grid-column:1/3}
+}
+</style>
+<main><div class="wrap" id="view"></div></main>
+
+<script>
+{
+const FC=['#f0643c','#2a9d8f','#e9a23b','#6a5acd','#d6457a','#3b82c4','#5c9e3a','#8a5a44'];
+const DEF=[
+ ['spiele','Spiele',['Uno','Kniffel mit Würfeln und Block','Skat- oder Doppelkopfkarten','Activity oder Tabu','Wikingerschach (Kubb)','Federball-Set','Fußball','Frisbee','Dobble oder Halli Galli','Puzzle für Regentage']],
+ ['einkauf','Einkaufsliste',['Kaffee','Tee','Milch','Brot und Brötchen','Butter','Aufschnitt und Käse','Marmelade und Nutella','Müsli','Eier','Obst','Gemüse','Wasser','Saft','Bier und Wein','Salz, Pfeffer, Gewürze','Öl','Nudeln','Chips und Knabberzeug','Spülmittel','Küchenrolle','Müllbeutel','Toilettenpapier']],
+ ['technik','Technik',['Bluetooth-Lautsprecher','Mehrfachsteckdose','Verlängerungskabel','Ladekabel und Powerbank','Beamer und Leinwand','HDMI-Kabel oder Streaming-Stick','Taschenlampe oder Stirnlampe','*Batterien']],
+ ['kueche','Küche & Haushalt',['Grill','Grillzange und Grillbesteck','Gutes Küchenmesser','*Kaffeefilter','Frischhaltedosen','*Alufolie und Frischhaltefolie','*Backpapier','*Grillkohle oder Gas','*Spülmaschinentabs','Geschirrtücher','*Spülschwamm','Erste-Hilfe-Set']],
+ ['draussen','Draußen & Strand',['Pavillon oder Sonnenschirm','Campingstühle','Picknickdecke','Sandspielzeug','*Sonnencreme','*Mückenspray','Bollerwagen','Lichterkette']],
+ ['abends','Aktivitäten am Abend',['Billard','Bingo','Tischtennis','Pokern','Kino','Pool','Spieleabend','Lagerfeuer','Karaoke','Quiz']]
+];
+const S={trip:{},families:{},cats:{},items:{},dinners:{}};
+const COLS=['families','cats','items','dinners'];
+const loaded={};
+let db=null,mode='wait',tab='uebersicht',filter='alle',pending=false;
+try{tab=localStorage.getItem('urlaub-tab')||tab}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const byT=(a,b)=>(a[1].t||0)-(b[1].t||0);
+const fams=()=>Object.entries(S.families).sort(byT);
+const cats=()=>Object.entries(S.cats).sort((a,b)=>(a[1].order??99)-(b[1].order??99)||byT(a,b));
+const SELF='_self';
+const isOpen=i=>!i.fam||(i.fam!==SELF&&!S.families[i.fam]);
+const pers=f=>(+f.adults||0)+(+f.kids||0);
+const parseD=s=>{if(!/^\d{4}-\d\d-\d\d$/.test(s||''))return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=(d,o)=>d.toLocaleDateString('de-DE',o||{weekday:'short',day:'numeric',month:'numeric'});
+
+function setHTML(el,s){if(el.innerHTML!==s)el.innerHTML=s}
+function setStatus(t){$('#status').textContent=t}
+function warn(t){const w=$('#warn');$('#warnText').innerHTML=t;w.hidden=false}
+function fail(e){console.warn(e);setStatus('Speichern hat nicht geklappt.');warn(`Deine letzte Änderung wurde nicht gespeichert und ist für die anderen nicht sichtbar. Bitte Internetverbindung prüfen und die Seite neu laden. Falls das nicht hilft, stimmen vermutlich die Firestore-Regeln nicht (siehe Anleitung).`)}
+function saveLocal(){if(mode!=='local')return;try{localStorage.setItem('urlaub-data',JSON.stringify(S))}catch(e){}}
+function put(col,id,obj){
+  const cur=col==='trip'?S.trip:(S[col][id]||{});
+  const next={...cur,...obj};
+  if(col==='trip')S.trip=next;else S[col][id]=next;
+  schedule();saveLocal();
+  if(db)(col==='trip'?db.doc('meta/trip'):db.doc(col+'/'+id)).set(next).catch(fail);
+}
+function del(col,id){delete S[col][id];schedule();saveLocal();if(db)db.doc(col+'/'+id).delete().catch(fail)}
+
+function seedDefaults(only){
+  let t=Date.now();
+  DEF.forEach(([id,name,list],i)=>{
+    if(S.cats[id]||(only&&only!==id))return;
+    put('cats',id,{name,order:i,t:t++});
+    list.forEach((title,n)=>put('items',id+'-'+(n+1),{cat:id,title:title.replace(/^\*/,''),qty:'',fam:'',done:false,buy:title[0]==='*',t:t++}));
+  });
+}
+
+function schedule(){
+  const a=document.activeElement;
+  if(a&&a.matches&&a.matches('input[type=text],input:not([type]),input[type=date]')&&a.closest('#view')){pending=true;return}
+  render();
+}
+document.addEventListener('focusout',()=>{if(pending){pending=false;setTimeout(schedule,250)}});
+
+function famSelect(cur,attrs){
+  return `<select ${attrs} aria-label="Wer bringt es mit"><option value="">noch offen</option><option value="${SELF}"${cur===SELF?' selected':''}>jeder für sich</option>${fams().map(([id,f])=>`<option value="${esc(id)}"${id===cur?' selected':''}>${esc(f.name||'Familie')}</option>`).join('')}</select>`;
+}
+function famColor(id){return id===SELF?'var(--sea)':S.families[id]?.color||'var(--line)'}
+
+function renderHead(){
+  const tr=S.trip;
+  $('#tripName').textContent=tr.name||'Urlaub mit Freunden';
+  const from=parseD(tr.from),to=parseD(tr.to);
+  const bits=[];if(tr.place)bits.push(tr.place);
+  if(from)bits.push(fmt(from,{day:'numeric',month:'long'})+(to?' bis '+fmt(to,{day:'numeric',month:'long',year:'numeric'}):''));
+  $('#tripSub').textContent=bits.join(' · ')||'Ziel und Datum unter „Familien & Reise“ eintragen';
+  const fs=fams(),ad=fs.reduce((s,[,f])=>s+(+f.adults||0),0),ki=fs.reduce((s,[,f])=>s+(+f.kids||0),0);
+  const st=[];
+  if(from){const now=new Date();now.setHours(0,0,0,0);const d=Math.round((from-now)/864e5);
+    st.push(d>1?`<b>${d}</b>Tage bis zur Abfahrt`:d===1?'<b>1</b>Tag bis zur Abfahrt':d===0?'<b>Heute</b>geht es los':(to&&to>=now?'<b>Jetzt</b>im Urlaub':'<b>Vorbei</b>schön war es'))}
+  st.push(`<b>${fs.length}</b>${fs.length===1?'Familie':'Familien'}`);
+  st.push(`<b>${ad+ki}</b>Personen${ki?` (${ad} Erw., ${ki} Kinder)`:''}`);
+  setHTML($('#stats'),st.join('').replace(/<b>/g,'<span class="stat"><b>').replace(/(<\/b>[^<]*)/g,'$1</span>'));
+}
+
+function renderTabs(){
+  const its=Object.values(S.items);
+  const t=[['uebersicht','Übersicht'],['familien','Familien & Reise'],['essen','Abendessen'],['abend','Abendprogramm'],['kauf','Einkauf gesamt',shopItems().length],...cats().map(([id,c])=>[id,c.name,its.filter(i=>i.cat===id).length]),['export','Export'],['neu','+ Liste']];
+  if(!t.some(x=>x[0]===tab))tab='uebersicht';
+  setHTML($('#tabs'),t.map(([id,n,c])=>`<button class="tab" role="tab" data-tab="${esc(id)}" aria-selected="${id===tab}">${esc(n)}${c!=null?`<span class="n">${c}</span>`:''}</button>`)
+  .join(''));
+}
+
+function vOverview(){
+  const fs=fams(),its=Object.entries(S.items).sort(byT),cs=S.cats;
+  const open=its.filter(([,i])=>isOpen(i));
+  const selfs=its.filter(([,i])=>i.fam===SELF);
+  const days=dayList();
+  let h=`<div class="sec-h"><h2>Wer bringt was mit?</h2><span class="meta">${its.length} Sachen auf den Listen, ${its.length-open.length} schon vergeben</span></div>`;
+  if(!fs.length)h+=`<div class="empty"><p>Noch keine Familie angelegt.</p><button class="btn" data-tab="familien">Familien anlegen</button></div>`;
+  h+=`<div class="grid">`+fs.map(([fid,f])=>{
+    const mine=its.filter(([,i])=>i.fam===fid);
+    const cook=days.filter(d=>S.dinners[d]?.fam===fid);
+    return `<div class="card" style="border-top:6px solid ${esc(f.color||FC[0])}"><div class="fam-h"><h3>${esc(f.name||'Familie')}</h3><span class="meta">${pers(f)} Pers.</span></div>
+    <ul class="mini">${cook.map(d=>`<li><span>Kocht: ${esc(S.dinners[d].dish||'Abendessen')}</span><span>${esc(fmt(parseD(d)))}</span></li>`).join('')}
+    ${mine.map(([,i])=>`<li class="${i.done?'d':''}"><span>${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}</span><span>${esc(cs[i.cat]?.name||'')}</span></li>`).join('')||(cook.length?'':'<li><span>Noch nichts übernommen</span><span></span></li>')}</ul></div>`}).join('')+(selfs.length?`<div class="card" style="border-top:6px solid var(--sea)"><div class="fam-h"><h3>Jeder für sich</h3><span class="meta">alle Familien</span></div><ul class="mini">${selfs.map(([,i])=>`<li class="${i.done?'d':''}"><span>${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}</span><span>${esc(cs[i.cat]?.name||'')}</span></li>`).join('')}</ul></div>`:'')+`</div>`;
+  if(open.length){
+    h+=`<div class="sec-h" style="margin-top:30px"><h2>Noch offen</h2><span class="meta">${open.length} Sachen ohne Familie</span></div>`;
+    cats().forEach(([cid,c])=>{const l=open.filter(([,i])=>i.cat===cid);if(!l.length)return;
+      h+=`<h3 style="margin:18px 0 8px;font-size:20px">${esc(c.name)}</h3>`+l.map(([id,i])=>`<div class="row assign"><span class="t">${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}</span>${famSelect('',`data-assign="${esc(id)}"`)}</div>`).join('')});
+  }
+  const nd=days.filter(d=>!S.dinners[d]?.fam).length;
+  if(days.length&&nd)h+=`<p class="meta" style="margin-top:20px">${nd} von ${days.length} Abenden hat noch keine Familie zum Kochen. <button class="btn ghost" data-tab="essen">Zum Abendessen</button></p>`;
+  return h;
+}
+
+function vFamilies(){
+  const tr=S.trip,fs=fams();
+  let h=`<div class="sec-h"><h2>Die Reise</h2></div><div class="card"><div class="two">
+  <label><div class="lbl">Name der Reise</div><input type="text" data-trip="name" value="${esc(tr.name)}" placeholder="z. B. Sommer an der Ostsee"></label>
+  <label><div class="lbl">Ort / Unterkunft</div><input type="text" data-trip="place" value="${esc(tr.place)}" placeholder="z. B. Ferienhaus in Dänemark"></label>
+  <label><div class="lbl">Anreise</div><input type="date" data-trip="from" value="${esc(tr.from)}"></label>
+  <label><div class="lbl">Abreise</div><input type="date" data-trip="to" value="${esc(tr.to)}"></label></div></div>
+  <div class="sec-h" style="margin-top:30px"><h2>Familien</h2><button class="btn" data-act="addfam">+ Familie hinzufügen</button></div>`;
+  if(!fs.length)h+=`<div class="empty">Legt hier jede Familie mit Namen und Personenzahl an.</div>`;
+  h+=`<div class="grid">`+fs.map(([id,f])=>`<div class="card" style="border-top:6px solid ${esc(f.color||FC[0])}">
+    <div class="fam-h"><input type="text" data-fam="${esc(id)}" data-k="name" value="${esc(f.name)}" placeholder="Familienname" aria-label="Familienname" style="font-weight:800;font-size:18px"><button class="x" data-del="families/${esc(id)}" aria-label="Familie löschen" title="Familie löschen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
+    <div class="two"><div><div class="lbl">Erwachsene</div><div class="step"><button data-step="${esc(id)}|adults|-1" aria-label="weniger">−</button><output>${+f.adults||0}</output><button data-step="${esc(id)}|adults|1" aria-label="mehr">+</button></div></div>
+    <div><div class="lbl">Kinder</div><div class="step"><button data-step="${esc(id)}|kids|-1" aria-label="weniger">−</button><output>${+f.kids||0}</output><button data-step="${esc(id)}|kids|1" aria-label="mehr">+</button></div></div></div>
+    <div class="lbl">Farbe</div><div class="swatches">${FC.map(c=>`<button class="sw" style="background:${c}" data-color="${esc(id)}|${c}" aria-label="Farbe ${c}" aria-pressed="${f.color===c}"></button>`).join('')}</div></div>`).join('')+`</div>`;
+  return h;
+}
+
+function dayList(){
+  const a=parseD(S.trip.from),b=parseD(S.trip.to);if(!a||!b||b<a)return[];
+  const out=[];for(let d=new Date(a);d<b&&out.length<60;d.setDate(d.getDate()+1))out.push(iso(d));return out;
+}
+function vDinner(){
+  const days=dayList(),tot=fams().reduce((s,[,f])=>s+pers(f),0);
+  let h=`<div class="sec-h"><h2>Abendessen</h2><span class="meta">${days.length} Abende${tot?` · für ${tot} Personen kochen`:''}</span></div>`;
+  if(!days.length)return h+`<div class="empty"><p>Tragt An- und Abreise ein, dann erscheint hier jeder Abend.</p><button class="btn" data-tab="familien">Reisedaten eintragen</button></div>`;
+  return h+days.map((d,i)=>{const x=S.dinners[d]||{};const dt=parseD(d);
+    return `<div class="row dinner" style="border-left-color:${esc(famColor(x.fam))}"><div class="day">${esc(fmt(dt,{weekday:'long'}))}<small>${esc(fmt(dt,{day:'numeric',month:'numeric'}))} · Abend ${i+1}</small></div>
+    <input type="text" data-din="${d}" data-k="dish" value="${esc(x.dish)}" placeholder="Was gibt es?" aria-label="Gericht">
+    ${famSelect(x.fam||'',`data-din="${d}" data-k="fam"`)}
+    <input type="text" data-din="${d}" data-k="note" value="${esc(x.note)}" placeholder="Notiz, z. B. Grillabend, Zutaten" aria-label="Notiz"></div>`}).join('');
+}
+
+function vCat(cid){
+  const c=S.cats[cid];let its=Object.entries(S.items).filter(([,i])=>i.cat===cid).sort(byT);
+  const all=its.length,given=its.filter(([,i])=>!isOpen(i)).length,done=its.filter(([,i])=>i.done).length;
+  if(filter==='offen')its=its.filter(([,i])=>isOpen(i));
+  else if(filter!=='alle')its=its.filter(([,i])=>i.fam===filter);
+  let h=`<div class="sec-h"><div><h2>${esc(c.name)}</h2><span class="meta">${all} Sachen · ${given} vergeben · ${done} eingepackt</span><div class="meta">Zum Ändern auf den Text tippen, zum Löschen auf den Mülleimer und dann auf „Löschen?“.${cid==='einkauf'?'':' Der Einkaufswagen setzt eine Sache zusätzlich auf „Einkauf gesamt“.'}</div></div>
+  <div class="tools"><select data-act="filter" aria-label="Filter"><option value="alle">Alle zeigen</option><option value="offen"${filter==='offen'?' selected':''}>Nur noch offene</option><option value="${SELF}"${filter===SELF?' selected':''}>Nur jeder für sich</option>${fams().map(([id,f])=>`<option value="${esc(id)}"${filter===id?' selected':''}>Nur ${esc(f.name||'Familie')}</option>`).join('')}</select>
+  <button class="x" data-del="cats/${esc(cid)}" aria-label="Ganze Liste löschen" title="Ganze Liste löschen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
+  <form class="add" data-add="${esc(cid)}"><input type="text" name="t" placeholder="Etwas hinzufügen …" aria-label="Neue Sache"><input type="text" name="q" placeholder="Menge" aria-label="Menge"><button class="btn">Hinzufügen</button></form>`;
+  if(!its.length)h+=`<div class="empty">${all?'Nichts für diesen Filter.':'Diese Liste ist noch leer.'}</div>`;
+  h+=its.map(([id,i])=>`<div class="row${i.done?' done':''}" style="border-left-color:${esc(famColor(i.fam))}">
+    <input type="checkbox" class="chk" data-done="${esc(id)}"${i.done?' checked':''} aria-label="eingepackt">
+    <input type="text" class="t" data-item="${esc(id)}" data-k="title" value="${esc(i.title)}" aria-label="Sache">
+    <input type="text" class="q" data-item="${esc(id)}" data-k="qty" value="${esc(i.qty)}" placeholder="Menge" aria-label="Menge">
+    <span class="f">${famSelect(i.fam||'',`data-item="${esc(id)}" data-k="fam"`)}</span>
+    ${cid==='einkauf'?'<span class="cs"></span>':`<button class="x cart cs${i.buy?' on':''}" data-buy="${esc(id)}" aria-pressed="${!!i.buy}" aria-label="Auf die Einkaufsliste" title="${i.buy?'Steht auf der Einkaufsliste':'Auf die Einkaufsliste setzen'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 8H6.3"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></button>`}
+    <button class="x" data-del="items/${esc(id)}" aria-label="Löschen" title="Löschen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`).join('');
+  return h;
+}
+
+const famName=id=>id===SELF?'jeder für sich':S.families[id]?.name||'noch offen';
+const shopItems=()=>Object.entries(S.items).filter(([,i])=>i.cat==='einkauf'||i.buy).sort(byT);
+function shopGroups(){
+  const its=shopItems(),g=[];
+  fams().forEach(([fid,f])=>g.push([fid,f.name||'Familie',f.color,its.filter(([,i])=>i.fam===fid)]));
+  g.push([SELF,'Jeder für sich','var(--sea)',its.filter(([,i])=>i.fam===SELF)]);
+  g.push(['','Noch offen','var(--line)',its.filter(([,i])=>isOpen(i))]);
+  return g.filter(x=>x[3].length);
+}
+const DICE='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>';
+const acts=()=>Object.entries(S.items).filter(([,i])=>i.cat==='abends').sort(byT);
+const actName=id=>S.items[id]&&S.items[id].cat==='abends'?S.items[id].title:'';
+function suggest(d,days,plan){
+  const all=acts().map(([id])=>id);if(!all.length)return'';
+  const used={};days.forEach(k=>{const v=plan[k];if(k!==d&&v)used[v]=(used[v]||0)+1});
+  const i=days.indexOf(d),near=[plan[days[i-1]],plan[days[i+1]]];
+  let pool=all.filter(id=>!near.includes(id));if(!pool.length)pool=all;
+  const min=Math.min(...pool.map(id=>used[id]||0));pool=pool.filter(id=>(used[id]||0)===min);
+  if(pool.length>1)pool=pool.filter(id=>id!==plan[d]);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function planMap(days){const p={};days.forEach(d=>{const a=S.dinners[d]?.act;p[d]=actName(a)?a:''});return p}
+function vEvening(){
+  const days=dayList(),as=acts(),plan=planMap(days),set=days.filter(d=>plan[d]).length;
+  let h=`<div class="sec-h"><div><h2>Abendprogramm</h2><span class="meta">${days.length} Abende · ${set} geplant · ${as.length} Ideen</span>
+  <div class="meta">Die Ideen stehen in der Liste „Aktivitäten am Abend“. Der Würfel schlägt für einen Abend etwas vor, das bisher am seltensten dran war und nicht schon am Abend davor oder danach geplant ist.</div></div>
+  <div class="tools">${days.length&&as.length?'<button class="btn" data-act="suggestall">Offene Abende vorschlagen</button>':''}${S.cats.abends?'<button class="btn ghost" data-tab="abends">Ideen bearbeiten</button>':''}</div></div>`;
+  if(!S.cats.abends)return h+`<div class="empty"><p>Es gibt noch keine Liste mit Ideen für den Abend.</p><button class="btn" data-act="seedabends">Ideenliste anlegen</button></div>`;
+  if(!as.length)return h+`<div class="empty"><p>Die Ideenliste ist leer.</p><button class="btn" data-tab="abends">Ideen eintragen</button></div>`;
+  if(!days.length)return h+`<div class="empty"><p>Tragt An- und Abreise ein, dann erscheint hier jeder Abend.</p><button class="btn" data-tab="familien">Reisedaten eintragen</button></div>`;
+  return h+days.map((d,i)=>{const x=S.dinners[d]||{},a=plan[d],it=S.items[a],dt=parseD(d);
+    const info=[x.dish?'Essen: '+x.dish:'',it&&it.fam?(it.fam===SELF?'jeder bringt eigenes mit':'mitbringen: '+famName(it.fam)):''].filter(Boolean).join(' · ');
+    return `<div class="row eve" style="border-left-color:${esc(a?famColor(it.fam):'var(--line)')}"><div class="day">${esc(fmt(dt,{weekday:'long'}))}<small>${esc(fmt(dt,{day:'numeric',month:'numeric'}))} · Abend ${i+1}</small></div>
+    <span class="t">${esc(info)}</span>
+    <select data-din="${d}" data-k="act" aria-label="Aktivität"><option value="">noch nichts geplant</option>${as.map(([id,v])=>`<option value="${esc(id)}"${id===a?' selected':''}>${esc(v.title)}</option>`).join('')}</select>
+    <button class="x dice" data-dice="${d}" aria-label="Neuer Vorschlag" title="Neuer Vorschlag">${DICE}</button></div>`}).join('');
+}
+function dice(d){const days=dayList();const id=suggest(d,days,planMap(days));if(id)put('dinners',d,{act:id})}
+function suggestAll(){const days=dayList(),plan=planMap(days);days.forEach(d=>{if(plan[d])return;const id=suggest(d,days,plan);if(id){plan[d]=id;put('dinners',d,{act:id})}})}
+function vShop(){
+  const its=shopItems(),done=its.filter(([,i])=>i.done).length,tot=fams().reduce((s,[,f])=>s+pers(f),0);
+  let h=`<div class="sec-h"><div><h2>Einkauf gesamt</h2><span class="meta">${its.length} Sachen · ${done} gekauft${tot?` · für ${tot} Personen`:''}</span>
+  <div class="meta">Hier steht alles aus der Einkaufsliste und jede Sache aus anderen Listen, die mit dem Einkaufswagen markiert ist.</div></div>
+  <div class="tools"><button class="btn ghost" data-act="copyshop">Kopieren</button>${navigator.share?'<button class="btn ghost" data-act="shareshop">Teilen</button>':''}</div></div>`;
+  if(!its.length)return h+`<div class="empty">Noch nichts zum Einkaufen.</div>`;
+  const cs=S.cats;
+  return h+shopGroups().map(([gid,name,color,l])=>`<h3 class="grp"><span class="dot" style="background:${esc(color)}"></span>${esc(name)} <span class="meta">${l.length}</span></h3>`+l.map(([id,i])=>`<div class="row shop${i.done?' done':''}" style="border-left-color:${esc(famColor(i.fam))}">
+    <input type="checkbox" class="chk" data-done="${esc(id)}"${i.done?' checked':''} aria-label="gekauft">
+    <span class="t">${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}${i.cat!=='einkauf'?`<small>aus ${esc(cs[i.cat]?.name||'')}</small>`:''}</span>
+    <span class="f">${famSelect(i.fam||'',`data-item="${esc(id)}" data-k="fam"`)}</span></div>`).join('')).join('');
+}
+function tripLine(){
+  const tr=S.trip,a=parseD(tr.from),b=parseD(tr.to),o={day:'numeric',month:'numeric',year:'numeric'};
+  return [tr.place,a?fmt(a,o)+(b?' bis '+fmt(b,o):''):''].filter(Boolean).join(' · ');
+}
+function planText(){
+  const L=[S.trip.name||'Urlaub mit Freunden'],tl=tripLine();if(tl)L.push(tl);
+  const fs=fams();
+  if(fs.length){L.push('','FAMILIEN');fs.forEach(([,f])=>L.push(`- ${f.name||'Familie'}: ${+f.adults||0} Erw.${+f.kids?', '+f.kids+' Kinder':''}`));
+    L.push(`Zusammen ${fs.reduce((s,[,f])=>s+pers(f),0)} Personen`)}
+  const days=dayList();
+  if(days.length){L.push('','ABENDESSEN');days.forEach(d=>{const x=S.dinners[d]||{};L.push(`- ${fmt(parseD(d))}: ${x.dish||'offen'}${x.fam?' – '+famName(x.fam):''}${x.note?' ('+x.note+')':''}`)})}
+  if(days.some(d=>actName(S.dinners[d]?.act))){L.push('','ABENDPROGRAMM');days.forEach(d=>{const a=actName(S.dinners[d]?.act);if(a)L.push(`- ${fmt(parseD(d))}: ${a}`)})}
+  cats().forEach(([cid,c])=>{const l=Object.values(S.items).filter(i=>i.cat===cid).sort((a,b)=>(a.t||0)-(b.t||0));if(!l.length)return;
+    L.push('',c.name.toUpperCase());l.forEach(i=>L.push(`- ${i.done?'[x] ':''}${i.title}${i.qty?' ('+i.qty+')':''} – ${famName(i.fam)}`))});
+  return L.join('\n');
+}
+function shopText(){
+  const L=['Einkaufsliste – '+(S.trip.name||'Urlaub mit Freunden')];
+  shopGroups().forEach(([,name,,l])=>{L.push('',name.toUpperCase());l.forEach(([,i])=>L.push(`- ${i.done?'[x] ':''}${i.title}${i.qty?' ('+i.qty+')':''}`))});
+  return L.join('\n');
+}
+function csvText(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Liste','Sache','Menge','Wer bringt es mit','Eingepackt/gekauft','Einkauf']];
+  cats().forEach(([cid,c])=>Object.values(S.items).filter(i=>i.cat===cid).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(i=>rows.push([c.name,i.title,i.qty,famName(i.fam),i.done?'ja':'nein',cid==='einkauf'||i.buy?'ja':'nein'])));
+  dayList().forEach(d=>{const x=S.dinners[d]||{};rows.push(['Abendessen '+fmt(parseD(d)),x.dish||'',x.note||'',x.fam?famName(x.fam):'noch offen','','']);const an=actName(x.act);if(an)rows.push(['Abendprogramm '+fmt(parseD(d)),an,'','','',''])});
+  return rows.map(r=>r.map(q).join(';')).join('\r\n');
+}
+function vExport(){
+  return `<div class="sec-h"><h2>Export</h2></div><div class="exp">
+  <div class="card"><h3>Als Text</h3><p class="meta">Zum Einfügen in WhatsApp, eine E-Mail oder Notizen.</p>
+   <div class="tools"><button class="btn" data-act="copyplan">Gesamtplan kopieren</button><button class="btn" data-act="copyshop">Einkaufsliste kopieren</button>
+   ${navigator.share?'<button class="btn ghost" data-act="shareplan">Gesamtplan teilen</button>':''}<button class="btn ghost" data-act="txt">Als Textdatei speichern</button></div></div>
+  <div class="card"><h3>Für Excel</h3><p class="meta">Alle Listen und Abendessen als CSV-Datei, lässt sich in Excel oder Numbers öffnen.</p>
+   <div class="tools"><button class="btn" data-act="csv">CSV-Datei speichern</button></div></div>
+  <div class="card"><h3>Sicherung</h3><p class="meta">Speichert alles als Datei. Beim Einspielen werden die Einträge aus der Datei wiederhergestellt. Was seitdem neu dazukam, bleibt erhalten.</p>
+   <div class="tools"><button class="btn" data-act="json">Sicherung speichern</button><label class="btn ghost file">Sicherung einspielen<input type="file" id="restoreFile" accept=".json,application/json"></label></div></div>
+  <div><h3 style="margin-bottom:8px">Vorschau Gesamtplan</h3><textarea readonly aria-label="Vorschau">${esc(planText())}</textarea></div></div>`;
+}
+function copy(t,b){
+  const ok=()=>{const o=b.textContent;b.textContent='Kopiert';setTimeout(()=>b.textContent=o,1800)};
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){}ta.remove()};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+}
+function share(t){navigator.share({title:S.trip.name||'Urlaub mit Freunden',text:t}).catch(()=>{})}
+function download(name,text,type){
+  const u=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));
+  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+function restore(file,el){
+  file.text().then(txt=>{
+    const d=JSON.parse(txt);
+    if(!d||typeof d!=='object'||!d.items||!d.cats)throw new Error('format');
+    let n=0;
+    ['families','cats','items','dinners'].forEach(c=>Object.entries(d[c]||{}).forEach(([id,o])=>{if(o&&typeof o==='object'&&/^[\w-]+$/.test(id)){put(c,id,o);n++}}));
+    if(d.trip&&typeof d.trip==='object')put('trip',null,d.trip);
+    setStatus('Sicherung eingespielt: '+n+' Einträge.');
+  }).catch(()=>warn('Die Datei ist keine gültige Sicherung dieser App.')).finally(()=>{el.value=''});
+}
+function vNew(){
+  const missing=DEF.filter(([id])=>!S.cats[id]);
+  return `<div class="sec-h"><h2>Neue Liste</h2></div><form class="add card" data-newcat style="grid-template-columns:minmax(0,1fr) auto"><input type="text" name="n" placeholder="z. B. Kinderkram, Getränke, Ausflüge" aria-label="Name der Liste"><button class="btn">Anlegen</button></form>
+  ${missing.length?`<p class="meta">Fehlende Standardlisten: ${missing.map(m=>esc(m[1])).join(', ')}</p><button class="btn ghost" data-act="restore">Standardlisten wieder anlegen</button>`:''}`;
+}
+
+let lastView='';
+function render(){
+  renderHead();renderTabs();
+  const v=$('#view');
+  if(mode==='wait'||(mode==='db'&&!loaded.cats&&!Object.keys(S.cats).length)){lastView='';v.innerHTML='<div class="empty">Lade …</div>';return}
+  if(mode==='db'&&loaded.cats&&!Object.keys(S.cats).length&&tab!=='familien'&&tab!=='essen'&&tab!=='export'&&tab!=='abend'){
+    lastView='';v.innerHTML=`<div class="empty"><p>Die Listen sind noch leer.</p><button class="btn" data-act="seed">Standardlisten anlegen</button></div>`;return}
+  const html=tab==='uebersicht'?vOverview():tab==='familien'?vFamilies():tab==='essen'?vDinner():tab==='kauf'?vShop():tab==='abend'?vEvening():tab==='export'?vExport():tab==='neu'?vNew():vCat(tab);
+  if(html!==lastView){v.innerHTML=html;lastView=html}
+}
+
+const armed=new Set();
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;filter='alle';try{localStorage.setItem('urlaub-tab',tab)}catch(x){}render();scrollTo({top:Math.min(scrollY,$('.tabs').offsetTop)});return}
+  if(b.dataset.del){
+    const k=b.dataset.del;
+    if(!armed.has(k)){armed.add(k);const old=b.innerHTML;b.textContent='Löschen?';b.classList.add('sure');setTimeout(()=>{armed.delete(k);if(b.isConnected){b.innerHTML=old;b.classList.remove('sure')}},3000);return}
+    armed.delete(k);const[col,id]=k.split('/');
+    if(col==='cats'){Object.entries(S.items).filter(([,i])=>i.cat===id).forEach(([iid])=>del('items',iid));tab='uebersicht'}
+    del(col,id);return}
+  if(b.dataset.step){const[id,k,d]=b.dataset.step.split('|');const f=S.families[id];put('families',id,{[k]:Math.max(0,(+f[k]||0)+ +d)});return}
+  if(b.dataset.dice){dice(b.dataset.dice);return}
+  if(b.dataset.buy){const i=S.items[b.dataset.buy];put('items',b.dataset.buy,{buy:!i.buy});return}
+  if(b.dataset.color){const[id,c]=b.dataset.color.split('|');put('families',id,{color:c});return}
+  const a=b.dataset.act;
+  if(a==='addfam'){const n=fams().length;const used=new Set(fams().map(([,f])=>f.color));put('families',uid(),{name:'',adults:2,kids:0,color:FC.find(c=>!used.has(c))||FC[n%FC.length],t:Date.now()});setTimeout(()=>{const l=[...document.querySelectorAll('[data-fam][data-k=name]')].pop();l&&l.focus()},50)}
+  if(a==='seed'||a==='restore')seedDefaults();
+  if(a==='seedabends')seedDefaults('abends');
+  if(a==='suggestall')suggestAll();
+  if(a==='copyplan')copy(planText(),b);
+  if(a==='copyshop')copy(shopText(),b);
+  if(a==='shareplan')share(planText());
+  if(a==='shareshop')share(shopText());
+  if(a==='txt')download('urlaub-plan.txt',planText(),'text/plain');
+  if(a==='csv')download('urlaub-liste.csv','\ufeff'+csvText(),'text/csv');
+  if(a==='json')download('urlaub-sicherung-'+iso(new Date())+'.json',JSON.stringify({version:1,trip:S.trip,families:S.families,cats:S.cats,items:S.items,dinners:S.dinners},null,1),'application/json');
+});
+document.addEventListener('change',e=>{
+  const el=e.target,d=el.dataset;
+  if(d.trip!=null)put('trip',null,{[d.trip]:el.value.trim()});
+  else if(d.fam)put('families',d.fam,{[d.k]:el.value.trim()});
+  else if(d.item)put('items',d.item,{[d.k]:el.value.trim()});
+  else if(d.din)put('dinners',d.din,{[d.k]:el.value.trim()});
+  else if(d.assign)put('items',d.assign,{fam:el.value});
+  else if(d.done)put('items',d.done,{done:el.checked});
+  else if(d.act==='filter'){filter=el.value;render()}
+  else if(el.id==='restoreFile'&&el.files[0])restore(el.files[0],el);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#view input[type=text]')&&!e.target.form)e.target.blur()});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target;
+  if(f.dataset.add){const t=f.t.value.trim();if(!t)return;const q=f.q.value.trim();f.reset();f.t.blur();put('items',uid(),{cat:f.dataset.add,title:t,qty:q,fam:'',done:false,t:Date.now()});setTimeout(()=>{const n=$('form[data-add] input[name=t]');n&&n.focus()},30)}
+  if(f.dataset.newcat!=null){const n=f.n.value.trim();if(!n)return;const id=uid();put('cats',id,{name:n,order:50,t:Date.now()});tab=id;f.n.blur();render()}
+});
+
+render();
+(()=>{
+  const cfg=window.FIREBASE_CONFIG;
+  const local=msg=>{
+    mode='local';
+    try{Object.assign(S,JSON.parse(localStorage.getItem('urlaub-data')||'{}'))}catch(e){}
+    if(!Object.keys(S.cats).length)seedDefaults();
+    setStatus('Nur auf diesem Gerät gespeichert.');warn(msg);render();
+  };
+  if(!window.firebase)return local('Die Verbindung zu Firebase konnte nicht geladen werden. Bitte Internetverbindung prüfen und die Seite neu laden. Bis dahin wird nur auf diesem Gerät gespeichert.');
+  if(!cfg||!cfg.apiKey||/DEIN/.test(cfg.apiKey))return local('Firebase ist noch nicht eingerichtet. Bitte die Zugangsdaten in config.js eintragen (siehe Anleitung). Bis dahin wird nur auf diesem Gerät gespeichert.');
+  let fs;
+  try{firebase.initializeApp(cfg);fs=firebase.firestore();fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}
+  catch(e){console.warn(e);return local('Firebase meldet einen Fehler beim Start. Bitte die Angaben in config.js prüfen.')}
+  const base='trips/'+String(window.TRIP_ID||'urlaub').replace(/[^\w-]/g,'');
+  db={collection:c=>fs.collection(base+'/'+c),doc:p=>fs.doc(base+'/'+p)};
+  mode='db';setStatus('Gemeinsame Liste, Änderungen sehen alle sofort.');
+  const slow=setTimeout(()=>{if(!loaded.cats)setStatus('Laden dauert länger als üblich …')},10000);
+  COLS.forEach(c=>db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S[c]=o;if(!s.metadata.fromCache){loaded[c]=true;if(c==='cats')clearTimeout(slow)}schedule()},fail));
+  db.doc('meta/trip').onSnapshot(s=>{S.trip=s.exists?{...s.data()}:{};schedule()},fail);
+  render();
+})();
+}
+</script>
+</body>
+</html>
