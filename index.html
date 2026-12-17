@@ -84,6 +84,9 @@ main{padding:22px 0 60px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
 .row{display:grid;grid-template-columns:44px minmax(0,1fr) 120px 180px 44px 44px;gap:8px;align-items:center;padding:8px 8px 8px 10px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;margin-bottom:8px}
 textarea.t{display:block;width:100%;min-height:44px;resize:none;overflow:hidden;font:16px/1.35 Nunito,system-ui,sans-serif;padding:10px 11px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
+.who{grid-column:1/-1;grid-row:auto;font-size:13px;color:var(--mute);padding-inline-start:52px}
+.me{display:flex;align-items:center;gap:8px;font-weight:700;flex-wrap:wrap}.me select{width:auto}
+.sw-l{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;cursor:pointer}.sw-l input{width:22px;height:22px;min-height:0;accent-color:var(--sea)}
 .row.done .t{text-decoration:line-through;color:var(--mute)}
 .chk{width:26px;height:26px;min-height:0;accent-color:var(--sea);justify-self:center;cursor:pointer}
 .x{min-height:44px;width:44px;border:1.5px solid var(--line);background:transparent;color:var(--coral);border-radius:10px;cursor:pointer;display:grid;place-items:center}
@@ -126,6 +129,7 @@ textarea{width:100%;min-height:260px;font:14px/1.5 ui-monospace,Menlo,monospace;
   /*m*/.row .chk{grid-area:1/1}.row .t{grid-area:1/2/2/6}.row .x{grid-area:2/5}.row .cs,.row .x.cs{grid-area:2/4}
   .row .f{grid-area:2/1/3/3}.row .q{grid-area:2/3/3/4}
   .dinner{grid-template-columns:minmax(0,1fr)}
+  .who{padding-inline-start:4px}
   .row.eve{grid-template-columns:minmax(0,1fr) 44px}.row.eve .day{grid-column:1/3}.row.eve .t{grid-area:auto/1/auto/3}.row.eve .t:empty{display:none}
   .add{grid-template-columns:minmax(0,1fr) 90px}.add .btn{grid-column:1/3}
 }
@@ -137,11 +141,14 @@ textarea{width:100%;min-height:260px;font:14px/1.5 ui-monospace,Menlo,monospace;
 const FC=['#f0643c','#2a9d8f','#e9a23b','#6a5acd','#d6457a','#3b82c4','#5c9e3a','#8a5a44'];
 const DEF=[
  ['spiele','Spiele',['Uno','Kniffel mit Würfeln und Block','Skat- oder Doppelkopfkarten','Activity oder Tabu','Wikingerschach (Kubb)','Federball-Set','Fußball','Frisbee','Dobble oder Halli Galli','Puzzle für Regentage']],
- ['einkauf','Einkaufsliste',['Kaffee','Tee','Milch','Brot und Brötchen','Butter','Aufschnitt und Käse','Marmelade und Nutella','Müsli','Eier','Obst','Gemüse','Wasser','Saft','Bier und Wein','Salz, Pfeffer, Gewürze','Öl','Nudeln','Chips und Knabberzeug','Spülmittel','Küchenrolle','Müllbeutel','Toilettenpapier']],
+ ['einkauf','Einkaufsliste',['Kaffee','Tee','Milch','Brot und Brötchen','Butter','Aufschnitt und Käse','Marmelade und Nutella','Müsli','Eier','Obst','Gemüse','Salz, Pfeffer, Gewürze','Öl','Nudeln','Chips und Knabberzeug','Spülmittel','Küchenrolle','Müllbeutel','Toilettenpapier']],
  ['technik','Technik',['Bluetooth-Lautsprecher','Mehrfachsteckdose','Verlängerungskabel','Ladekabel und Powerbank','Beamer und Leinwand','HDMI-Kabel oder Streaming-Stick','Taschenlampe oder Stirnlampe','*Batterien']],
  ['kueche','Küche & Haushalt',['Grill','Grillzange und Grillbesteck','Gutes Küchenmesser','*Kaffeefilter','Frischhaltedosen','*Alufolie und Frischhaltefolie','*Backpapier','*Grillkohle oder Gas','*Spülmaschinentabs','Geschirrtücher','*Spülschwamm','Erste-Hilfe-Set']],
  ['draussen','Draußen & Strand',['Pavillon oder Sonnenschirm','Campingstühle','Picknickdecke','Sandspielzeug','*Sonnencreme','*Mückenspray','Bollerwagen','Lichterkette']],
- ['abends','Aktivitäten am Abend',['Billard','Bingo','Tischtennis','Pokern','Kino','Pool','Spieleabend','Lagerfeuer','Karaoke','Quiz']]
+ ['abends','Aktivitäten am Abend',['Billard','Bingo','Tischtennis','Pokern','Kino','Pool','Spieleabend','Lagerfeuer','Karaoke','Quiz']],
+ ['getraenke','Getränke',['*Mineralwasser','*Apfelsaft','*Orangensaft','*Cola und Limo','*Eistee','*Bier','*Alkoholfreies Bier','*Wein','*Sekt','*Sirup für die Kinder'],{order:1.5}],
+ ['packen','Packliste',['Personalausweis oder Reisepass','Krankenkassenkarte','Geld und EC-Karte','Handy und Ladekabel','Medikamente','Zahnbürste und Zahnpasta','Duschgel und Shampoo','Haarbürste','Handtücher','Bettwäsche','Hausschuhe','Sonnenbrille','Kopfhörer','Bücher','Kuscheltier'],{self:true}],
+ ['kleidung','Kleidung',['T-Shirts','Pullover','Hosen','Unterwäsche','Socken','Schlafanzug','Jacke','Regenjacke','Mütze, Schal und Handschuhe','Schuhe','Gummistiefel','Badesachen','Badeschlappen'],{self:true}]
 ];
 const S={trip:{},families:{},cats:{},items:{},dinners:{}};
 const COLS=['families','cats','items','dinners'];
@@ -177,10 +184,10 @@ function del(col,id){delete S[col][id];schedule();saveLocal();if(db)db.doc(col+'
 
 function seedDefaults(only){
   let t=Date.now();
-  DEF.forEach(([id,name,list],i)=>{
+  DEF.forEach(([id,name,list,o={}],i)=>{
     if(S.cats[id]||(only&&only!==id))return;
-    put('cats',id,{name,order:i,t:t++});
-    list.forEach((title,n)=>put('items',id+'-'+(n+1),{cat:id,title:title.replace(/^\*/,''),qty:'',fam:'',done:false,buy:title[0]==='*',t:t++}));
+    put('cats',id,{name,order:o.order??i,self:!!o.self,t:t++});
+    list.forEach((title,n)=>put('items',id+'-'+(n+1),{cat:id,title:title.replace(/^\*/,''),qty:'',fam:o.self?SELF:'',done:false,buy:title[0]==='*',t:t++}));
   });
 }
 
@@ -232,7 +239,7 @@ function vOverview(){
     const cook=days.filter(d=>S.dinners[d]?.fam===fid);
     return `<div class="card" style="border-top:6px solid ${esc(f.color||FC[0])}"><div class="fam-h"><h3>${esc(f.name||'Familie')}</h3><span class="meta">${pers(f)} Pers.</span></div>
     <ul class="mini">${cook.map(d=>`<li><span>Kocht: ${esc(S.dinners[d].dish||'Abendessen')}</span><span>${esc(fmt(parseD(d)))}</span></li>`).join('')}
-    ${mine.map(([,i])=>`<li class="${i.done?'d':''}"><span>${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}</span><span>${esc(cs[i.cat]?.name||'')}</span></li>`).join('')||(cook.length?'':'<li><span>Noch nichts übernommen</span><span></span></li>')}</ul></div>`}).join('')+(selfs.length?`<div class="card" style="border-top:6px solid var(--sea)"><div class="fam-h"><h3>Jeder für sich</h3><span class="meta">alle Familien</span></div><ul class="mini">${selfs.map(([,i])=>`<li class="${i.done?'d':''}"><span>${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}</span><span>${esc(cs[i.cat]?.name||'')}</span></li>`).join('')}</ul></div>`:'')+`</div>`;
+    ${mine.map(([,i])=>`<li class="${isDone(i)?'d':''}"><span>${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}</span><span>${esc(cs[i.cat]?.name||'')}</span></li>`).join('')||(cook.length?'':'<li><span>Noch nichts übernommen</span><span></span></li>')}</ul></div>`}).join('')+(selfs.length?`<div class="card" style="border-top:6px solid var(--sea)"><div class="fam-h"><h3>Jeder für sich</h3><span class="meta">alle Familien</span></div><ul class="mini">${selfs.map(([,i])=>`<li class="${isDone(i)?'d':''}"><span>${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}</span><span>${esc(cs[i.cat]?.name||'')}</span></li>`).join('')}</ul></div>`:'')+`</div>`;
   if(open.length){
     h+=`<div class="sec-h" style="margin-top:30px"><h2>Noch offen</h2><span class="meta">${open.length} Sachen ohne Familie</span></div>`;
     cats().forEach(([cid,c])=>{const l=open.filter(([,i])=>i.cat===cid);if(!l.length)return;
@@ -257,6 +264,7 @@ function vFamilies(){
     <div class="two"><div><div class="lbl">Erwachsene</div><div class="step"><button data-step="${esc(id)}|adults|-1" aria-label="weniger">−</button><output>${+f.adults||0}</output><button data-step="${esc(id)}|adults|1" aria-label="mehr">+</button></div></div>
     <div><div class="lbl">Kinder</div><div class="step"><button data-step="${esc(id)}|kids|-1" aria-label="weniger">−</button><output>${+f.kids||0}</output><button data-step="${esc(id)}|kids|1" aria-label="mehr">+</button></div></div></div>
     <div class="lbl">Farbe</div><div class="swatches">${FC.map(c=>`<button class="sw" style="background:${c}" data-color="${esc(id)}|${c}" aria-label="Farbe ${c}" aria-pressed="${f.color===c}"></button>`).join('')}</div></div>`).join('')+`</div>`;
+  if(fs.length)h+=`<div class="card" style="margin-top:14px">${meBar()}<p class="meta">Gilt nur für dieses Gerät. Bei Sachen mit „jeder für sich“ hakt so jede Familie ihre eigenen Haken, zum Beispiel in der Packliste.</p></div>`;
   return h;
 }
 
@@ -275,23 +283,47 @@ function vDinner(){
     <input type="text" data-din="${d}" data-k="note" value="${esc(x.note)}" placeholder="Notiz, z. B. Grillabend, Zutaten" aria-label="Notiz"></div>`}).join('');
 }
 
+let me='';try{me=localStorage.getItem('urlaub-me')||''}catch(e){}
+const myFam=()=>S.families[me]?me:'';
+const isDone=i=>i.fam===SELF?!!(i.doneBy&&myFam()&&i.doneBy[myFam()]):!!i.done;
+function toggleDone(id,on){
+  const i=S.items[id];if(!i)return;
+  if(i.fam===SELF){
+    const m=myFam();
+    if(!m){warn('Bei „jeder für sich“ hakt jede Familie selbst ab. Wähle zuerst bei „Ich hake ab für“ deine Familie aus.');setTimeout(()=>{$('#warn').hidden=true},7000);lastView='';render();return}
+    put('items',id,{doneBy:{...(i.doneBy||{}),[m]:on}});
+  }else put('items',id,{done:on});
+}
+function meBar(){
+  const fs=fams();if(!fs.length)return'';
+  return `<label class="me"><span>Ich hake ab für</span><select data-me aria-label="Ich hake ab für"><option value="">bitte wählen</option>${fs.map(([id,f])=>`<option value="${esc(id)}"${id===myFam()?' selected':''}>${esc(f.name||'Familie')}</option>`).join('')}</select></label>`;
+}
+function whoLine(i){
+  if(i.fam!==SELF)return'';const fs=fams();if(!fs.length)return'';
+  const ok=fs.filter(([id])=>i.doneBy&&i.doneBy[id]).map(([,f])=>f.name||'Familie'),no=fs.filter(([id])=>!(i.doneBy&&i.doneBy[id])).map(([,f])=>f.name||'Familie');
+  return `<div class="who">${ok.length?'Erledigt: '+esc(ok.join(', ')):''}${ok.length&&no.length?' · ':''}${no.length?'Noch offen: '+esc(no.join(', ')):''}</div>`;
+}
+function setCatSelf(cid,on){
+  put('cats',cid,{self:on});
+  if(on)Object.entries(S.items).filter(([,i])=>i.cat===cid&&i.fam!==SELF).forEach(([id])=>put('items',id,{fam:SELF}));
+}
 function vCat(cid){
   const c=S.cats[cid];let its=Object.entries(S.items).filter(([,i])=>i.cat===cid).sort(byT);
-  const all=its.length,given=its.filter(([,i])=>!isOpen(i)).length,done=its.filter(([,i])=>i.done).length;
+  const all=its.length,given=its.filter(([,i])=>!isOpen(i)).length,done=its.filter(([,i])=>isDone(i)).length,hasSelf=its.some(([,i])=>i.fam===SELF);
   if(filter==='offen')its=its.filter(([,i])=>isOpen(i));
   else if(filter!=='alle')its=its.filter(([,i])=>i.fam===filter);
   let h=`<div class="sec-h"><div><h2>${esc(c.name)}</h2><span class="meta">${all} Sachen · ${given} vergeben · ${done} eingepackt</span><div class="meta">Zum Ändern auf den Text tippen, zum Löschen auf den Mülleimer und dann auf „Löschen?“.${cid==='einkauf'?'':' Der Einkaufswagen setzt eine Sache zusätzlich auf „Einkauf gesamt“.'}</div></div>
-  <div class="tools"><select data-act="filter" aria-label="Filter"><option value="alle">Alle zeigen</option><option value="offen"${filter==='offen'?' selected':''}>Nur noch offene</option><option value="${SELF}"${filter===SELF?' selected':''}>Nur jeder für sich</option>${fams().map(([id,f])=>`<option value="${esc(id)}"${filter===id?' selected':''}>Nur ${esc(f.name||'Familie')}</option>`).join('')}</select>
+  <div class="tools"><label class="sw-l"><input type="checkbox" data-catself="${esc(cid)}"${c.self?' checked':''}> Ganze Liste: jeder für sich</label>${hasSelf?meBar():''}<select data-act="filter" aria-label="Filter"><option value="alle">Alle zeigen</option><option value="offen"${filter==='offen'?' selected':''}>Nur noch offene</option><option value="${SELF}"${filter===SELF?' selected':''}>Nur jeder für sich</option>${fams().map(([id,f])=>`<option value="${esc(id)}"${filter===id?' selected':''}>Nur ${esc(f.name||'Familie')}</option>`).join('')}</select>
   <button class="x" data-del="cats/${esc(cid)}" aria-label="Ganze Liste löschen" title="Ganze Liste löschen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
   <form class="add" data-add="${esc(cid)}"><input type="text" name="t" placeholder="Etwas hinzufügen …" aria-label="Neue Sache"><input type="text" name="q" placeholder="Menge" aria-label="Menge"><button class="btn">Hinzufügen</button></form>`;
   if(!its.length)h+=`<div class="empty">${all?'Nichts für diesen Filter.':'Diese Liste ist noch leer.'}</div>`;
-  h+=its.map(([id,i])=>`<div class="row${i.done?' done':''}" style="border-left-color:${esc(famColor(i.fam))}">
-    <input type="checkbox" class="chk" data-done="${esc(id)}"${i.done?' checked':''} aria-label="eingepackt">
+  h+=its.map(([id,i])=>`<div class="row${isDone(i)?' done':''}" style="border-left-color:${esc(famColor(i.fam))}">
+    <input type="checkbox" class="chk" data-done="${esc(id)}"${isDone(i)?' checked':''} aria-label="eingepackt">
     <textarea class="t" rows="1" data-item="${esc(id)}" data-k="title" aria-label="Sache">${esc(i.title)}</textarea>
     <input type="text" class="q" data-item="${esc(id)}" data-k="qty" value="${esc(i.qty)}" placeholder="Menge" aria-label="Menge">
     <span class="f">${famSelect(i.fam||'',`data-item="${esc(id)}" data-k="fam"`)}</span>
     ${cid==='einkauf'?'<span class="cs"></span>':`<button class="x cart cs${i.buy?' on':''}" data-buy="${esc(id)}" aria-pressed="${!!i.buy}" aria-label="Auf die Einkaufsliste" title="${i.buy?'Steht auf der Einkaufsliste':'Auf die Einkaufsliste setzen'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 8H6.3"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></button>`}
-    <button class="x" data-del="items/${esc(id)}" aria-label="Löschen" title="Löschen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`).join('');
+    <button class="x" data-del="items/${esc(id)}" aria-label="Löschen" title="Löschen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>${whoLine(i)}</div>`).join('');
   return h;
 }
 
@@ -335,16 +367,16 @@ function vEvening(){
 function dice(d){const days=dayList();const id=suggest(d,days,planMap(days));if(id)put('dinners',d,{act:id})}
 function suggestAll(){const days=dayList(),plan=planMap(days);days.forEach(d=>{if(plan[d])return;const id=suggest(d,days,plan);if(id){plan[d]=id;put('dinners',d,{act:id})}})}
 function vShop(){
-  const its=shopItems(),done=its.filter(([,i])=>i.done).length,tot=fams().reduce((s,[,f])=>s+pers(f),0);
+  const its=shopItems(),done=its.filter(([,i])=>isDone(i)).length,tot=fams().reduce((s,[,f])=>s+pers(f),0);
   let h=`<div class="sec-h"><div><h2>Einkauf gesamt</h2><span class="meta">${its.length} Sachen · ${done} gekauft${tot?` · für ${tot} Personen`:''}</span>
   <div class="meta">Hier steht alles aus der Einkaufsliste und jede Sache aus anderen Listen, die mit dem Einkaufswagen markiert ist.</div></div>
-  <div class="tools"><button class="btn ghost" data-act="copyshop">Kopieren</button>${navigator.share?'<button class="btn ghost" data-act="shareshop">Teilen</button>':''}</div></div>`;
+  <div class="tools">${its.some(([,i])=>i.fam===SELF)?meBar():''}<button class="btn ghost" data-act="copyshop">Kopieren</button>${navigator.share?'<button class="btn ghost" data-act="shareshop">Teilen</button>':''}</div></div>`;
   if(!its.length)return h+`<div class="empty">Noch nichts zum Einkaufen.</div>`;
   const cs=S.cats;
-  return h+shopGroups().map(([gid,name,color,l])=>`<h3 class="grp"><span class="dot" style="background:${esc(color)}"></span>${esc(name)} <span class="meta">${l.length}</span></h3>`+l.map(([id,i])=>`<div class="row shop${i.done?' done':''}" style="border-left-color:${esc(famColor(i.fam))}">
-    <input type="checkbox" class="chk" data-done="${esc(id)}"${i.done?' checked':''} aria-label="gekauft">
+  return h+shopGroups().map(([gid,name,color,l])=>`<h3 class="grp"><span class="dot" style="background:${esc(color)}"></span>${esc(name)} <span class="meta">${l.length}</span></h3>`+l.map(([id,i])=>`<div class="row shop${isDone(i)?' done':''}" style="border-left-color:${esc(famColor(i.fam))}">
+    <input type="checkbox" class="chk" data-done="${esc(id)}"${isDone(i)?' checked':''} aria-label="gekauft">
     <span class="t">${esc(i.title)}${i.qty?' ('+esc(i.qty)+')':''}${i.cat!=='einkauf'?`<small>aus ${esc(cs[i.cat]?.name||'')}</small>`:''}</span>
-    <span class="f">${famSelect(i.fam||'',`data-item="${esc(id)}" data-k="fam"`)}</span></div>`).join('')).join('');
+    <span class="f">${famSelect(i.fam||'',`data-item="${esc(id)}" data-k="fam"`)}</span>${whoLine(i)}</div>`).join('')).join('');
 }
 function tripLine(){
   const tr=S.trip,a=parseD(tr.from),b=parseD(tr.to),o={day:'numeric',month:'numeric',year:'numeric'};
@@ -359,18 +391,18 @@ function planText(){
   if(days.length){L.push('','ABENDESSEN');days.forEach(d=>{const x=S.dinners[d]||{};L.push(`- ${fmt(parseD(d))}: ${x.dish||'offen'}${x.fam?' – '+famName(x.fam):''}${x.note?' ('+x.note+')':''}`)})}
   if(days.some(d=>actName(S.dinners[d]?.act))){L.push('','ABENDPROGRAMM');days.forEach(d=>{const a=actName(S.dinners[d]?.act);if(a)L.push(`- ${fmt(parseD(d))}: ${a}`)})}
   cats().forEach(([cid,c])=>{const l=Object.values(S.items).filter(i=>i.cat===cid).sort((a,b)=>(a.t||0)-(b.t||0));if(!l.length)return;
-    L.push('',c.name.toUpperCase());l.forEach(i=>L.push(`- ${i.done?'[x] ':''}${i.title}${i.qty?' ('+i.qty+')':''} – ${famName(i.fam)}`))});
+    L.push('',c.name.toUpperCase());l.forEach(i=>L.push(`- ${isDone(i)?'[x] ':''}${i.title}${i.qty?' ('+i.qty+')':''} – ${famName(i.fam)}`))});
   return L.join('\n');
 }
 function shopText(){
   const L=['Einkaufsliste – '+(S.trip.name||'Urlaub mit Freunden')];
-  shopGroups().forEach(([,name,,l])=>{L.push('',name.toUpperCase());l.forEach(([,i])=>L.push(`- ${i.done?'[x] ':''}${i.title}${i.qty?' ('+i.qty+')':''}`))});
+  shopGroups().forEach(([,name,,l])=>{L.push('',name.toUpperCase());l.forEach(([,i])=>L.push(`- ${isDone(i)?'[x] ':''}${i.title}${i.qty?' ('+i.qty+')':''}`))});
   return L.join('\n');
 }
 function csvText(){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const rows=[['Liste','Sache','Menge','Wer bringt es mit','Eingepackt/gekauft','Einkauf']];
-  cats().forEach(([cid,c])=>Object.values(S.items).filter(i=>i.cat===cid).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(i=>rows.push([c.name,i.title,i.qty,famName(i.fam),i.done?'ja':'nein',cid==='einkauf'||i.buy?'ja':'nein'])));
+  cats().forEach(([cid,c])=>Object.values(S.items).filter(i=>i.cat===cid).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(i=>rows.push([c.name,i.title,i.qty,famName(i.fam),i.fam===SELF?(fams().filter(([id])=>i.doneBy&&i.doneBy[id]).map(([,f])=>f.name||'Familie').join(', ')||'nein'):(i.done?'ja':'nein'),cid==='einkauf'||i.buy?'ja':'nein'])));
   dayList().forEach(d=>{const x=S.dinners[d]||{};rows.push(['Abendessen '+fmt(parseD(d)),x.dish||'',x.note||'',x.fam?famName(x.fam):'noch offen','','']);const an=actName(x.act);if(an)rows.push(['Abendprogramm '+fmt(parseD(d)),an,'','','',''])});
   return rows.map(r=>r.map(q).join(';')).join('\r\n');
 }
@@ -451,12 +483,14 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target,d=el.dataset;
+  if(el.hasAttribute('data-me')){me=el.value;try{localStorage.setItem('urlaub-me',me)}catch(x){}lastView='';render();return}
+  if(d.catself){setCatSelf(d.catself,el.checked);return}
   if(d.trip!=null)put('trip',null,{[d.trip]:el.value.trim()});
   else if(d.fam)put('families',d.fam,{[d.k]:el.value.trim()});
   else if(d.item)put('items',d.item,{[d.k]:el.value.trim()});
   else if(d.din)put('dinners',d.din,{[d.k]:el.value.trim()});
   else if(d.assign)put('items',d.assign,{fam:el.value});
-  else if(d.done)put('items',d.done,{done:el.checked});
+  else if(d.done)toggleDone(d.done,el.checked);
   else if(d.act==='filter'){filter=el.value;render()}
   else if(el.id==='restoreFile'&&el.files[0])restore(el.files[0],el);
 });
@@ -466,7 +500,7 @@ document.addEventListener('input',e=>{if(e.target.matches('textarea.t')){e.targe
 addEventListener('resize',()=>document.querySelectorAll('textarea.t').forEach(grow));
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
-  if(f.dataset.add){const t=f.t.value.trim();if(!t)return;const q=f.q.value.trim();f.reset();f.t.blur();put('items',uid(),{cat:f.dataset.add,title:t,qty:q,fam:'',done:false,t:Date.now()});setTimeout(()=>{const n=$('form[data-add] input[name=t]');n&&n.focus()},30)}
+  if(f.dataset.add){const t=f.t.value.trim();if(!t)return;const q=f.q.value.trim();f.reset();f.t.blur();put('items',uid(),{cat:f.dataset.add,title:t,qty:q,fam:S.cats[f.dataset.add]?.self?SELF:'',done:false,t:Date.now()});setTimeout(()=>{const n=$('form[data-add] input[name=t]');n&&n.focus()},30)}
   if(f.dataset.newcat!=null){const n=f.n.value.trim();if(!n)return;const id=uid();put('cats',id,{name:n,order:50,t:Date.now()});tab=id;f.n.blur();render()}
 });
 
